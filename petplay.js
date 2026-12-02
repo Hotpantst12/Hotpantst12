@@ -150,9 +150,34 @@ if (urlRoom) {
     setAuthTab("join");
 }
 
+function formatFirebaseError(e) {
+    const code = e?.code || "";
+    if (code === "auth/operation-not-allowed" || code === "auth/admin-restricted-operation") {
+        return "Activa el inicio de sesión 'Anónimo' en Firebase Console → Authentication → Sign-in method.";
+    }
+    if (code.includes("app-check") || (e?.message || "").toLowerCase().includes("appcheck")) {
+        return "Error de App Check / reCAPTCHA: revisa tu Site Key o desactiva Enforce mientras pruebas.";
+    }
+    if (code === "PERMISSION_DENIED" || (e?.message || "").includes("permission_denied")) {
+        return "Permiso denegado en Realtime Database. Revisa las Reglas en Firebase Console.";
+    }
+    return e?.message || "Error de conexión con Firebase";
+}
+
+async function ensureAuth() {
+    if (state.uid) return state.uid;
+    if (auth.currentUser) {
+        state.uid = auth.currentUser.uid;
+        return state.uid;
+    }
+    const cred = await signInAnonymously(auth);
+    state.uid = cred.user.uid;
+    return state.uid;
+}
+
 onAuthStateChanged(auth, (user) => {
     if (!user) {
-        signInAnonymously(auth).catch((e) => showError("Error de conexión: " + e.message));
+        signInAnonymously(auth).catch((e) => showError(formatFirebaseError(e)));
         return;
     }
     state.uid = user.uid;
@@ -173,20 +198,28 @@ $("pp-create-room").addEventListener("click", async () => {
     const pointName = $("pp-pointname").value.trim() || "Puppy Points";
     const ownerPin = $("pp-create-pin").value.trim();
     if (!nickname) return showError("Escribe tu nombre");
-    if (!state.uid) return showError("Conectando, intenta de nuevo…");
 
-    const roomId = Math.random().toString(36).slice(2, 8).toUpperCase();
+    const btn = $("pp-create-room");
+    const prevText = btn.textContent;
+    btn.disabled = true;
+    btn.textContent = "Conectando…";
+
     try {
+        const uid = await ensureAuth();
+        const roomId = Math.random().toString(36).slice(2, 8).toUpperCase();
         await set(ref(db, `rooms/${roomId}`), {
             createdAt: serverTimestamp(),
             pointName,
             ownerPin: ownerPin || null,
-            owner: { uid: state.uid, name: nickname },
+            owner: { uid, name: nickname },
             puppy: null
         });
         enterRoom(roomId, nickname, pointName, "owner");
     } catch (e) {
-        showError("No se pudo crear el espacio: " + e.message);
+        showError(formatFirebaseError(e));
+    } finally {
+        btn.disabled = false;
+        btn.textContent = prevText;
     }
 });
 
@@ -198,9 +231,14 @@ $("pp-join-room").addEventListener("click", async () => {
     const pin = $("pp-join-pin").value.trim();
     if (!roomId) return showError("Escribe el código del espacio");
     if (!nickname) return showError("Escribe tu nombre");
-    if (!state.uid) return showError("Conectando, intenta de nuevo…");
+
+    const btn = $("pp-join-room");
+    const prevText = btn.textContent;
+    btn.disabled = true;
+    btn.textContent = "Entrando…";
 
     try {
+        const uid = await ensureAuth();
         const snap = await get(ref(db, `rooms/${roomId}`));
         if (!snap.exists()) return showError("Código no encontrado");
 
@@ -208,22 +246,25 @@ $("pp-join-room").addEventListener("click", async () => {
         const pointName = room.pointName || "Puppy Points";
 
         if (joinRole === "owner") {
-            const isSameUid = room.owner?.uid === state.uid;
+            const isSameUid = room.owner?.uid === uid;
             if (!isSameUid && room.ownerPin && room.ownerPin !== pin) {
                 return showError("PIN de Owner incorrecto");
             }
             await update(ref(db, `rooms/${roomId}`), {
-                owner: { uid: state.uid, name: nickname }
+                owner: { uid, name: nickname }
             });
             enterRoom(roomId, nickname, pointName, "owner");
         } else {
             await update(ref(db, `rooms/${roomId}`), {
-                puppy: { uid: state.uid, name: nickname }
+                puppy: { uid, name: nickname }
             });
             enterRoom(roomId, nickname, pointName, "puppy");
         }
     } catch (e) {
-        showError("No se pudo entrar al espacio: " + e.message);
+        showError(formatFirebaseError(e));
+    } finally {
+        btn.disabled = false;
+        btn.textContent = prevText;
     }
 });
 
