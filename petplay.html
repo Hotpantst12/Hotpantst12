@@ -1,0 +1,373 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+    <title>Pet Play — Nuestro Espacio</title>
+    <link rel="stylesheet" href="./style.css?v=4.1">
+    <link rel="stylesheet" href="./petplay.css?v=2.0">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Dancing+Script:wght@600;700&family=Great+Vibes&family=Quicksand:wght@400;600;700&display=swap"
+        rel="stylesheet">
+</head>
+
+<body class="pp-body">
+    <div class="night"></div>
+    <div class="stars-container"></div>
+    <div class="fireflies-container"></div>
+
+    <button class="back-btn visible" onclick="window.location.href='./index.html'">
+        <span class="back-arrow">‹</span><span>Menú</span>
+    </button>
+
+    <!-- PANTALLA 1: emparejar -->
+    <section id="screen-pairing" class="pp-screen pp-center">
+        <div class="pp-card pp-card--auth">
+            <div class="pp-badge">🐾 Pet Play</div>
+            <h1 class="pp-title">Nuestro Espacio</h1>
+            <p class="pp-sub">Cada uno entra desde su propio dispositivo</p>
+
+            <div class="pp-segmented pp-auth-tabs" id="pp-auth-tabs">
+                <button type="button" class="pp-seg-btn active" data-auth-tab="join">🔗 Entrar a espacio</button>
+                <button type="button" class="pp-seg-btn" data-auth-tab="create">👑 Crear espacio</button>
+            </div>
+
+            <!-- PANEL CREAR (primera vez del Owner) -->
+            <div id="pp-auth-create" class="pp-hidden">
+                <div class="pp-field">
+                    <label for="pp-create-name">Tu nombre (Owner)</label>
+                    <input id="pp-create-name" type="text" maxlength="20" placeholder="Ej. Alex">
+                </div>
+
+                <div class="pp-field">
+                    <label for="pp-pointname">Nombre de los puntos</label>
+                    <input id="pp-pointname" type="text" maxlength="24" value="Puppy Points"
+                        placeholder="Puppy Points / Kitty Points">
+                </div>
+
+                <div class="pp-field">
+                    <label for="pp-create-pin">PIN secreto de Owner (para entrar en otro dispositivo)</label>
+                    <input id="pp-create-pin" type="password" inputmode="numeric" maxlength="8"
+                        placeholder="Ej. 1234 (opcional)">
+                </div>
+
+                <button id="pp-create-room" class="pp-btn pp-btn--primary">
+                    Crear espacio como Owner
+                </button>
+            </div>
+
+            <!-- PANEL ENTRAR (Puppy o Owner desde otro dispositivo) -->
+            <div id="pp-auth-join">
+                <div class="pp-field">
+                    <label for="pp-join-code">Código del espacio</label>
+                    <input id="pp-join-code" type="text" maxlength="6" placeholder="ABC123"
+                        style="text-transform:uppercase">
+                </div>
+
+                <div class="pp-field">
+                    <label for="pp-join-name">Tu nombre</label>
+                    <input id="pp-join-name" type="text" maxlength="20" placeholder="Ej. Luna">
+                </div>
+
+                <div class="pp-field">
+                    <label>¿Con qué rol entras?</label>
+                    <div class="pp-segmented">
+                        <button type="button" class="pp-seg-btn active" data-join-role="puppy">🐾 Puppy</button>
+                        <button type="button" class="pp-seg-btn" data-join-role="owner">👑 Owner</button>
+                    </div>
+                </div>
+
+                <div class="pp-field pp-hidden" id="pp-join-pin-field">
+                    <label for="pp-join-pin">PIN de Owner</label>
+                    <input id="pp-join-pin" type="password" inputmode="numeric" maxlength="8"
+                        placeholder="PIN del espacio (si tiene)">
+                </div>
+
+                <button id="pp-join-room" class="pp-btn pp-btn--primary">
+                    Entrar al espacio
+                </button>
+            </div>
+
+            <div id="pp-pairing-error" class="pp-error" hidden></div>
+        </div>
+    </section>
+
+    <!-- PANTALLA 2: dashboard -->
+    <section id="screen-dashboard" class="pp-screen pp-hidden">
+        <header class="pp-header">
+            <div class="pp-header-left">
+                <div class="pp-role-row">
+                    <span class="pp-role" id="pp-role-label">Owner</span>
+                    <span class="pp-user-name" id="pp-user-name"></span>
+                </div>
+                <div class="pp-room-row">
+                    <button id="pp-copy-code" class="pp-room-chip" title="Copiar código">
+                        <span id="pp-room-label">Espacio —</span>
+                        <span class="pp-copy-icon">📋</span>
+                    </button>
+                    <button id="pp-invite-link" class="pp-room-chip" title="Copiar link de invitación">
+                        <span>🔗 Invitar</span>
+                    </button>
+                    <span class="pp-partner-status" id="pp-partner-status">Esperando pareja…</span>
+                </div>
+            </div>
+
+            <div class="pp-header-right">
+                <div class="pp-balance">
+                    <span class="pp-balance-num" id="pp-balance">0</span>
+                    <span class="pp-balance-name" id="pp-balance-name">Puppy Points</span>
+                </div>
+                <div class="pp-header-actions">
+                    <button id="pp-settings-btn" class="pp-icon-btn owner-only" title="Personalizar puntos">⚙</button>
+                    <button id="pp-leave" class="pp-icon-btn" title="Salir del espacio">✕</button>
+                </div>
+            </div>
+        </header>
+
+        <!-- Barra rápida del Owner para sumar o restar puntos libremente -->
+        <div id="pp-quick-bar" class="pp-quick-bar owner-only">
+            <button class="pp-quick-btn pp-quick-btn--plus" data-open-modal="manual-plus">
+                ✨ + Premiar puntos
+            </button>
+            <button class="pp-quick-btn pp-quick-btn--minus" data-open-modal="manual-minus">
+                ⚡ - Quitar puntos
+            </button>
+        </div>
+
+        <nav class="pp-tabs">
+            <button class="pp-tab active" data-tab="home">🏠 Inicio</button>
+            <button class="pp-tab" data-tab="tasks">📋 Tareas</button>
+            <button class="pp-tab" data-tab="rewards">🎁 Recompensas</button>
+            <button class="pp-tab" data-tab="punishments">⚡ Castigos</button>
+            <button class="pp-tab" data-tab="wishlist">🌠 Deseos</button>
+            <button class="pp-tab" data-tab="history">📜 Historial</button>
+        </nav>
+
+        <main class="pp-content">
+            <section class="pp-panel active" data-panel="home">
+                <div class="pp-home-stack">
+                    <!-- Modo actual -->
+                    <div class="pp-status-card pp-status-card--row">
+                        <div class="pp-status-info">
+                            <span class="pp-status-kicker">Modo actual</span>
+                            <div class="pp-status-big" id="pp-home-mode">Disponible</div>
+                            <div class="pp-status-sub" id="pp-home-mode-sub">Toca cambiar para actualizar tu estado
+                            </div>
+                        </div>
+                        <button class="pp-mini" data-open-modal="mode">Cambiar</button>
+                    </div>
+
+                    <!-- Ahora mismo (actividad) -->
+                    <div class="pp-status-card pp-status-card--row">
+                        <div class="pp-status-info">
+                            <span class="pp-status-kicker">Ahora mismo</span>
+                            <div class="pp-status-activity" id="pp-home-activity">Sin actividad</div>
+                            <div class="pp-status-sub" id="pp-home-since">Actualiza lo que estás haciendo</div>
+                        </div>
+                        <button class="pp-mini" data-open-modal="activity">Cambiar</button>
+                    </div>
+
+                    <!-- Mood de ambos -->
+                    <div class="pp-mood-pair" id="pp-mood-pair">
+                        <div class="pp-mood-card">
+                            <div class="pp-mood-who" id="pp-mood-me-name">Tú</div>
+                            <div class="pp-mood-emoji" id="pp-mood-me-emoji">🥰</div>
+                            <div class="pp-mood-label" id="pp-mood-me-label">Feliz</div>
+                            <div class="pp-mood-act" id="pp-mood-me-act">—</div>
+                        </div>
+                        <div class="pp-mood-card">
+                            <div class="pp-mood-who" id="pp-mood-partner-name">Pareja</div>
+                            <div class="pp-mood-emoji" id="pp-mood-partner-emoji">🐾</div>
+                            <div class="pp-mood-label" id="pp-mood-partner-label">Esperando…</div>
+                            <div class="pp-mood-act" id="pp-mood-partner-act">—</div>
+                        </div>
+                    </div>
+
+                    <!-- Botón rápido cambiar mi Mood -->
+                    <button class="pp-status-card pp-status-card--row pp-status-card--btn" data-open-modal="mood">
+                        <div class="pp-status-info pp-mood-inline">
+                            <span class="pp-status-kicker">Tu Mood</span>
+                            <div class="pp-mood-current" id="pp-home-my-mood">🥰 Feliz</div>
+                        </div>
+                        <span class="pp-mini pp-mini--ghost">›</span>
+                    </button>
+
+                    <!-- Resumen de hoy -->
+                    <div class="pp-status-card">
+                        <div class="pp-today-top">
+                            <span class="pp-status-kicker">Hoy</span>
+                            <span class="pp-points-tag" id="pp-home-today-pts">+0 hoy</span>
+                        </div>
+                        <div class="pp-today-row">
+                            <span class="pp-today-title">Tareas completadas</span>
+                            <span class="pp-status-sub" id="pp-home-tasks-count">0 de 0</span>
+                        </div>
+                        <div class="pp-progress-bar">
+                            <div class="pp-progress-fill" id="pp-home-tasks-bar" style="width: 0%"></div>
+                        </div>
+                        <button type="button" class="pp-btn pp-btn--secondary pp-btn--mt" id="pp-go-tasks">
+                            Ver tareas
+                        </button>
+                    </div>
+                </div>
+            </section>
+
+            <section class="pp-panel" data-panel="tasks">
+                <div class="pp-panel-head">
+                    <div>
+                        <h2>Tareas</h2>
+                        <p class="pp-panel-sub">Completa tareas para ganar puntos</p>
+                    </div>
+                    <button class="pp-btn pp-btn--small owner-only" data-open-modal="task">+ Nueva</button>
+                </div>
+                <div id="pp-tasks-list" class="pp-list"></div>
+            </section>
+
+            <section class="pp-panel" data-panel="rewards">
+                <div class="pp-panel-head">
+                    <div>
+                        <h2>Recompensas</h2>
+                        <p class="pp-panel-sub">Canjea tus puntos por premios</p>
+                    </div>
+                    <button class="pp-btn pp-btn--small" data-open-modal="reward">+ Nueva</button>
+                </div>
+                <div id="pp-rewards-list" class="pp-list"></div>
+            </section>
+
+            <section class="pp-panel" data-panel="punishments">
+                <div class="pp-panel-head">
+                    <div>
+                        <h2>Castigos</h2>
+                        <p class="pp-panel-sub">Faltas o castigos asignados por el Owner</p>
+                    </div>
+                    <button class="pp-btn pp-btn--small owner-only" data-open-modal="punishment">+ Nuevo</button>
+                </div>
+                <div id="pp-punishments-list" class="pp-list"></div>
+            </section>
+
+            <section class="pp-panel" data-panel="wishlist">
+                <div class="pp-panel-head">
+                    <div>
+                        <h2>Lista de deseos</h2>
+                        <p class="pp-panel-sub">Regalos o acciones que el Puppy desea</p>
+                    </div>
+                    <button class="pp-btn pp-btn--small" data-open-modal="wish">+ Nuevo</button>
+                </div>
+                <div id="pp-wishlist-list" class="pp-list"></div>
+            </section>
+
+            <section class="pp-panel" data-panel="history">
+                <div class="pp-panel-head">
+                    <div>
+                        <h2>Historial de puntos</h2>
+                        <p class="pp-panel-sub">Registro de premios, canjes y castigos</p>
+                    </div>
+                    <button class="pp-btn pp-btn--small owner-only" data-open-modal="manual-plus">± Ajuste</button>
+                </div>
+                <div id="pp-history-list" class="pp-list"></div>
+            </section>
+        </main>
+    </section>
+
+    <!-- MODAL genérico -->
+    <div id="pp-modal" class="pp-modal pp-hidden" role="dialog" aria-modal="true">
+        <div class="pp-modal-card">
+            <button id="pp-modal-close" class="pp-icon-btn pp-modal-close" aria-label="Cerrar">✕</button>
+            <h3 id="pp-modal-title">Nuevo</h3>
+            <form id="pp-modal-form">
+                <!-- Selector de signo para ajuste manual -->
+                <div class="pp-field pp-hidden" id="pp-field-adjust-mode">
+                    <label>Tipo de ajuste</label>
+                    <div class="pp-segmented">
+                        <button type="button" class="pp-seg-btn active" data-adjust-sign="1">✨ Premiar (+)</button>
+                        <button type="button" class="pp-seg-btn" data-adjust-sign="-1">⚡ Castigar (-)</button>
+                    </div>
+                </div>
+
+                <!-- Selector de tipo para lista de deseos -->
+                <div class="pp-field pp-hidden" id="pp-field-wish-kind">
+                    <label>¿Qué tipo de deseo es?</label>
+                    <div class="pp-segmented">
+                        <button type="button" class="pp-seg-btn active" data-wish-kind="item">🎁 Objeto /
+                            Regalo</button>
+                        <button type="button" class="pp-seg-btn" data-wish-kind="action">💞 Acción del Owner</button>
+                    </div>
+                </div>
+
+                <!-- Selector de modo rápido -->
+                <div class="pp-field pp-hidden" id="pp-field-mode-presets">
+                    <label>Elige un modo rápido</label>
+                    <div class="pp-preset-grid">
+                        <button type="button" class="pp-preset-btn" data-mode-preset="workmode"
+                            data-mode-sub="Trabajando o estudiando">💼 workmode</button>
+                        <button type="button" class="pp-preset-btn" data-mode-preset="disponible"
+                            data-mode-sub="Libre para hablar o jugar">✨ disponible</button>
+                        <button type="button" class="pp-preset-btn" data-mode-preset="modo puppy"
+                            data-mode-sub="Listo/a para recibir órdenes">🐾 modo puppy</button>
+                        <button type="button" class="pp-preset-btn" data-mode-preset="descansando"
+                            data-mode-sub="Tomando un respiro">🛋 descansando</button>
+                    </div>
+                </div>
+
+                <!-- Selector de mood rápido -->
+                <div class="pp-field pp-hidden" id="pp-field-mood-presets">
+                    <label>¿Cómo te sientes?</label>
+                    <div class="pp-preset-grid pp-preset-grid--mood">
+                        <button type="button" class="pp-preset-btn" data-mood-emoji="🥰" data-mood-label="Feliz">🥰
+                            Feliz</button>
+                        <button type="button" class="pp-preset-btn" data-mood-emoji="🥺" data-mood-label="Mimoso/a">🥺
+                            Mimoso/a</button>
+                        <button type="button" class="pp-preset-btn" data-mood-emoji="😴" data-mood-label="Cansado/a">😴
+                            Cansado/a</button>
+                        <button type="button" class="pp-preset-btn" data-mood-emoji="💼" data-mood-label="Enfocado/a">💼
+                            Enfocado/a</button>
+                        <button type="button" class="pp-preset-btn" data-mood-emoji="🔥" data-mood-label="Juguetón/a">🔥
+                            Juguetón/a</button>
+                        <button type="button" class="pp-preset-btn" data-mood-emoji="😢" data-mood-label="Triste">😢
+                            Triste</button>
+                        <button type="button" class="pp-preset-btn" data-mood-emoji="😡" data-mood-label="Molesto/a">😡
+                            Molesto/a</button>
+                        <button type="button" class="pp-preset-btn" data-mood-emoji="✨" data-mood-label="Consentido/a">✨
+                            Consentido/a</button>
+                    </div>
+                </div>
+
+                <div class="pp-field" id="pp-field-title">
+                    <label for="pp-modal-title-input" id="pp-label-title">Título</label>
+                    <input id="pp-modal-title-input" type="text" required maxlength="60" placeholder="">
+                </div>
+
+                <div class="pp-field" id="pp-field-desc">
+                    <label for="pp-modal-desc-input">Descripción (opcional)</label>
+                    <textarea id="pp-modal-desc-input" maxlength="200" rows="2"
+                        placeholder="Detalles adicionales..."></textarea>
+                </div>
+
+                <div class="pp-field" id="pp-field-points">
+                    <label for="pp-modal-points-input" id="pp-label-points">Puntos</label>
+                    <input id="pp-modal-points-input" type="number" value="10" min="1" max="9999">
+                </div>
+
+                <!-- Checkbox de tarea repetible -->
+                <label class="pp-check pp-hidden" id="pp-field-repeatable">
+                    <input type="checkbox" id="pp-modal-repeatable-input" checked>
+                    <span>Tarea repetible (se puede completar varias veces)</span>
+                </label>
+
+                <button type="submit" class="pp-btn pp-btn--primary" id="pp-modal-submit">Guardar</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Notificación Toast -->
+    <div id="pp-toast" class="pp-toast pp-hidden" role="status" aria-live="polite"></div>
+
+    <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app-check.js"></script>
+
+    <script type="module" src="./petplay.js?v=2.0"></script>
+</body>
+
+</html>

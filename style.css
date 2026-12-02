@@ -166,6 +166,9 @@ body {
 /* Vista del menú centrada */
 #view-menu {
   align-items: center;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  padding: 20px 0;
 }
 
 /* Vistas con escenario de flores/cumpleaños ancladas a la base */
@@ -243,7 +246,7 @@ body {
   align-items: center;
   justify-content: center;
   width: 94%;
-  max-width: 680px;
+  max-width: 920px;
   text-align: center;
   z-index: 30;
   animation: menu-appear 0.8s cubic-bezier(0.25, 1, 0.5, 1) forwards;
@@ -299,12 +302,19 @@ body {
 .menu-cards-horizontal {
   display: flex;
   flex-direction: row;
+  flex-wrap: wrap;
   justify-content: center;
   align-items: stretch;
   gap: 20px;
   width: 100%;
-  max-width: 580px;
+  max-width: 880px;
   margin-top: 30px;
+}
+
+@media (max-width: 700px) {
+  .menu-cards-horizontal {
+    max-width: 400px;
+  }
 }
 
 .menu-card {
@@ -414,6 +424,41 @@ body {
   background: linear-gradient(135deg, #ffd166, #ff9e00);
   box-shadow: 0 4px 15px rgba(255, 158, 0, 0.4);
   color: #2b1704;
+}
+
+/* Opción 3: Pet Play (Tonos Lavanda, Violeta, Púrpura) */
+.menu-card--petplay {
+  border-color: rgba(167, 139, 250, 0.4);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.4),
+              0 0 20px rgba(167, 139, 250, 0.18);
+}
+
+.menu-card--petplay:hover {
+  border-color: rgba(167, 139, 250, 0.85);
+  box-shadow: 0 15px 35px rgba(0, 0, 0, 0.5),
+              0 0 30px rgba(167, 139, 250, 0.45);
+}
+
+.menu-card--petplay .card-tag {
+  color: #c4b5fd;
+  background: rgba(167, 139, 250, 0.15);
+  border: 1px solid rgba(167, 139, 250, 0.35);
+}
+
+.menu-card--petplay .card-title {
+  background: linear-gradient(135deg, #ffffff 0%, #ddd6fe 40%, #a78bfa 100%);
+  background-clip: text;
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+.menu-card--petplay .card-btn-pill {
+  background: linear-gradient(135deg, #a78bfa, #7c3aed);
+  box-shadow: 0 4px 15px rgba(124, 58, 237, 0.45);
+}
+
+.menu-card--petplay .card-icon--paw svg {
+  filter: drop-shadow(0 0 10px rgba(167, 139, 250, 0.5));
 }
 
 .card-tag {

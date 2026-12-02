@@ -51,6 +51,13 @@ function initNavigation() {
       switchView('menu');
     });
   }
+  const btnPetPlay = document.getElementById('btn-option-petplay');
+  if (btnPetPlay) {
+    btnPetPlay.addEventListener('click', (e) => {
+      e.stopPropagation();
+      window.location.href = './petplay.html';
+    });
+  }
 }
 
 /**
